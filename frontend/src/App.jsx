@@ -1,0 +1,621 @@
+
+import { useMemo, useState } from "react";
+import {
+  ShieldCheck, LayoutDashboard, FileSearch, BrainCircuit,
+  Search, Bell, SlidersHorizontal, ArrowUpRight, Clock3,
+  AlertTriangle, CheckCircle2, Activity, CreditCard,
+  ChevronDown, CircleHelp, Menu, X
+} from "lucide-react";
+
+import {
+  ResponsiveContainer, PieChart, Pie, Cell, Tooltip,
+  BarChart, Bar, XAxis, YAxis, CartesianGrid,
+  AreaChart, Area, LineChart, Line, Legend
+} from "recharts";
+
+import "./App.css";
+
+const COLORS = ["#f16b91", "#f3c96c", "#bd91ee", "#65dfd0", "#66758c"];
+
+const fraudDistribution = [
+  { name: "Fraud", value: 52, color: "#f16b91" },
+  { name: "Suspicious", value: 15, color: "#f3c96c" },
+  { name: "Inconclusive", value: 19, color: "#bd91ee" },
+  { name: "Legitimate", value: 14, color: "#65dfd0" },
+];
+
+const activityData = [
+  { day: "19", fraud: 4, suspicious: 1, legitimate: 2 },
+  { day: "20", fraud: 2, suspicious: 2, legitimate: 1 },
+  { day: "21", fraud: 8, suspicious: 2, legitimate: 1 },
+  { day: "22", fraud: 0, suspicious: 0, legitimate: 0 },
+  { day: "23", fraud: 0, suspicious: 0, legitimate: 0 },
+  { day: "24", fraud: 0, suspicious: 0, legitimate: 0 },
+  { day: "25", fraud: 20, suspicious: 2, legitimate: 7 },
+  { day: "26", fraud: 0, suspicious: 0, legitimate: 0 },
+  { day: "27", fraud: 0, suspicious: 0, legitimate: 0 },
+  { day: "28", fraud: 0, suspicious: 0, legitimate: 0 },
+  { day: "29", fraud: 0, suspicious: 0, legitimate: 0 },
+  { day: "30", fraud: 0, suspicious: 0, legitimate: 0 },
+  { day: "Dec 1", fraud: 3, suspicious: 2, legitimate: 4 },
+  { day: "2", fraud: 5, suspicious: 3, legitimate: 5 },
+  { day: "3", fraud: 0, suspicious: 0, legitimate: 0 },
+  { day: "4", fraud: 0, suspicious: 0, legitimate: 0 },
+  { day: "5", fraud: 1, suspicious: 0, legitimate: 1 },
+  { day: "6", fraud: 0, suspicious: 0, legitimate: 0 },
+  { day: "7", fraud: 0, suspicious: 0, legitimate: 0 },
+  { day: "8", fraud: 5, suspicious: 3, legitimate: 4 },
+  { day: "9", fraud: 2, suspicious: 1, legitimate: 2 },
+  { day: "10", fraud: 1, suspicious: 0, legitimate: 1 },
+  { day: "11", fraud: 0, suspicious: 0, legitimate: 0 },
+  { day: "12", fraud: 0, suspicious: 0, legitimate: 0 },
+  { day: "13", fraud: 4, suspicious: 0, legitimate: 0 },
+  { day: "14", fraud: 0, suspicious: 0, legitimate: 0 },
+  { day: "15", fraud: 6, suspicious: 5, legitimate: 2 },
+  { day: "16", fraud: 0, suspicious: 0, legitimate: 0 },
+  { day: "17", fraud: 0, suspicious: 0, legitimate: 0 },
+  { day: "18", fraud: 1, suspicious: 0, legitimate: 1 },
+];
+
+const riskFactors = [
+  { name: "Unusual transaction pattern", value: 88 },
+  { name: "Amount deviation", value: 74 },
+  { name: "Anomalous feature pattern", value: 65 },
+  { name: "Transaction timing", value: 48 },
+  { name: "Model risk score", value: 39 },
+];
+
+const responseData = [
+  { stage: "Detection", time: 0.02 },
+  { stage: "Prediction", time: 0.18 },
+  { stage: "Investigation", time: 0.42 },
+  { stage: "Review", time: 0.65 },
+  { stage: "Resolution", time: 0.9 },
+];
+
+const initialInvestigations = [
+  {
+    id: "INV-298",
+    status: "Fraud",
+    source: "Transaction risk",
+    title: "High-risk transaction flagged by model",
+    time: "Recently detected",
+    amount: "$2,450.00",
+    score: "96.2%",
+  },
+  {
+    id: "INV-297",
+    status: "Suspicious",
+    source: "Anomaly detection",
+    title: "Unusual transaction amount pattern",
+    time: "Recently detected",
+    amount: "$1,890.00",
+    score: "78.4%",
+  },
+  {
+    id: "INV-296",
+    status: "Fraud",
+    source: "Model prediction",
+    title: "Transaction requires manual review",
+    time: "Recently detected",
+    amount: "$3,120.00",
+    score: "92.1%",
+  },
+  {
+    id: "INV-295",
+    status: "Legitimate",
+    source: "Model prediction",
+    title: "Transaction classified as legitimate",
+    time: "Recently detected",
+    amount: "$120.00",
+    score: "3.8%",
+  },
+  {
+    id: "INV-294",
+    status: "Suspicious",
+    source: "Risk analysis",
+    title: "Transaction marked for further review",
+    time: "Recently detected",
+    amount: "$980.00",
+    score: "69.5%",
+  },
+];
+
+function Header({ activePage, setActivePage, search, setSearch }) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const navItems = [
+    { label: "Dashboard", icon: LayoutDashboard },
+    { label: "Investigations", icon: FileSearch },
+    { label: "Context Memory", icon: BrainCircuit },
+  ];
+
+  return (
+    <header className="main-header">
+      <div className="brand">
+        <div className="brand-symbol"><ShieldCheck size={25} /></div>
+        <span>FraudShield <b>AI</b></span>
+      </div>
+
+      <button
+        className="mobile-menu"
+        onClick={() => setMobileOpen(!mobileOpen)}
+        aria-label="Toggle navigation"
+      >
+        {mobileOpen ? <X /> : <Menu />}
+      </button>
+
+      <nav className={`main-nav ${mobileOpen ? "nav-open" : ""}`}>
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.label}
+              className={activePage === item.label ? "nav-link selected" : "nav-link"}
+              onClick={() => {
+                setActivePage(item.label);
+                setMobileOpen(false);
+              }}
+            >
+              <Icon size={16} />
+              {item.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="header-actions">
+        <label className="header-search">
+          <Search size={16} />
+          <input
+            placeholder="Search investigations..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </label>
+
+        <button className="ask-button" onClick={() => setActivePage("Investigations")}>
+          <BrainCircuit size={16} />
+          Ask a question
+        </button>
+
+        <button className="icon-button" aria-label="Notifications">
+          <Bell size={19} />
+          <span className="notification-dot" />
+        </button>
+
+        <div className="user-avatar">FA</div>
+      </div>
+    </header>
+  );
+}
+
+function Metric({ title, value, suffix, icon: Icon, detail, tone }) {
+  return (
+    <article className="metric-card">
+      <div className="metric-heading">
+        <span>{title}</span>
+        <div className={`metric-icon ${tone}`}><Icon size={18} /></div>
+      </div>
+      <div className="metric-value">
+        {value}
+        {suffix && <small>{suffix}</small>}
+      </div>
+      <div className="metric-detail">{detail}</div>
+    </article>
+  );
+}
+
+function PanelHeading({ title, subtitle, action }) {
+  return (
+    <div className="panel-heading">
+      <div>
+        <h3>{title}</h3>
+        {subtitle && <p>{subtitle}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+function DistributionPanel() {
+  return (
+    <section className="panel distribution-panel">
+      <PanelHeading
+        title="Investigation Distribution"
+        subtitle="Classification breakdown"
+        action={<span className="chart-period">Demo data <ChevronDown size={14} /></span>}
+      />
+
+      <div className="distribution-content">
+        <div className="donut-wrap">
+          <ResponsiveContainer width="100%" height={220}>
+            <PieChart>
+              <Pie
+                data={fraudDistribution}
+                dataKey="value"
+                nameKey="name"
+                cx="50%"
+                cy="50%"
+                innerRadius={66}
+                outerRadius={91}
+                paddingAngle={4}
+                stroke="none"
+              >
+                {fraudDistribution.map((entry) => (
+                  <Cell key={entry.name} fill={entry.color} />
+                ))}
+              </Pie>
+              <Tooltip
+                contentStyle={{
+                  background: "#111d2d",
+                  border: "1px solid #34445a",
+                  borderRadius: 9,
+                  color: "#fff",
+                }}
+              />
+            </PieChart>
+          </ResponsiveContainer>
+          <div className="donut-center">
+            <strong>100</strong>
+            <span>Cases</span>
+          </div>
+        </div>
+
+        <div className="legend-list">
+          {fraudDistribution.map((item) => (
+            <div className="legend-row" key={item.name}>
+              <span className="legend-name">
+                <i style={{ background: item.color }} />
+                {item.name}
+              </span>
+              <strong>{item.value}</strong>
+              <span className="legend-percent">{item.value}%</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ActivityPanel() {
+  return (
+    <section className="panel activity-chart-panel">
+      <PanelHeading
+        title="Transaction Activity"
+        subtitle="Daily classification volume"
+        action={<span className="chart-period">Last 30 days <ChevronDown size={14} /></span>}
+      />
+
+      <div className="chart-legend">
+        <span><i className="dot fraud-dot" /> Fraud</span>
+        <span><i className="dot suspicious-dot" /> Suspicious</span>
+        <span><i className="dot legitimate-dot" /> Legitimate</span>
+      </div>
+
+      <div className="large-chart">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={activityData} margin={{ top: 12, right: 8, left: -18, bottom: 0 }}>
+            <CartesianGrid stroke="#26364a" strokeDasharray="3 5" vertical={false} />
+            <XAxis dataKey="day" tick={{ fill: "#91a0b5", fontSize: 10 }} axisLine={false} tickLine={false} interval={2} />
+            <YAxis tick={{ fill: "#91a0b5", fontSize: 10 }} axisLine={false} tickLine={false} />
+            <Tooltip
+              contentStyle={{ background: "#111d2d", border: "1px solid #34445a", borderRadius: 9 }}
+              labelStyle={{ color: "#fff" }}
+            />
+            <Bar dataKey="fraud" stackId="a" fill="#f16b91" radius={[2, 2, 0, 0]} />
+            <Bar dataKey="suspicious" stackId="a" fill="#f3c96c" />
+            <Bar dataKey="legitimate" stackId="a" fill="#65dfd0" />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </section>
+  );
+}
+
+function RiskPanel() {
+  return (
+    <section className="panel risk-panel">
+      <PanelHeading
+        title="Risk Indicators"
+        subtitle="Illustrative risk factor scores"
+        action={<span className="small-link">View analysis <ArrowUpRight size={14} /></span>}
+      />
+
+      <div className="risk-list">
+        {riskFactors.map((factor, index) => (
+          <div className="risk-row" key={factor.name}>
+            <div className="risk-label">
+              <span>{factor.name}</span>
+              <strong>{factor.value}%</strong>
+            </div>
+            <div className="progress-track">
+              <div
+                className={`progress-fill progress-${index}`}
+                style={{ width: `${factor.value}%` }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="risk-note">
+        <AlertTriangle size={15} />
+        Risk indicators are illustrative, not actual SHAP explanations.
+      </div>
+    </section>
+  );
+}
+
+function ResponsePanel() {
+  return (
+    <section className="panel response-panel">
+      <PanelHeading
+        title="Model Response Metrics"
+        subtitle="Illustrative processing stages"
+        action={<Activity size={18} className="muted" />}
+      />
+
+      <div className="response-highlight">
+        <div>
+          <span>Prediction engine</span>
+          <strong>Random Forest</strong>
+        </div>
+        <span className="ready-pill"><i /> Model configured</span>
+      </div>
+
+      <div className="response-chart">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={responseData} margin={{ top: 10, right: 5, left: -20, bottom: 0 }}>
+            <defs>
+              <linearGradient id="responseGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#5bbcff" stopOpacity={0.35} />
+                <stop offset="95%" stopColor="#5bbcff" stopOpacity={0.02} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid stroke="#26364a" strokeDasharray="3 5" vertical={false} />
+            <XAxis dataKey="stage" tick={{ fill: "#91a0b5", fontSize: 9 }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fill: "#91a0b5", fontSize: 9 }} axisLine={false} tickLine={false} />
+            <Tooltip contentStyle={{ background: "#111d2d", border: "1px solid #34445a", borderRadius: 9 }} />
+            <Area type="monotone" dataKey="time" stroke="#5bbcff" strokeWidth={2} fill="url(#responseGradient)" />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+
+      <div className="response-stats">
+        <div><span>Model</span><strong>Random Forest</strong></div>
+        <div><span>Features</span><strong>30 inputs</strong></div>
+        <div><span>Assistant</span><strong>Rule-based</strong></div>
+      </div>
+    </section>
+  );
+}
+
+function TrendPanel() {
+  const trendData = [
+    { date: "Mon", fraud: 12, legitimate: 64 },
+    { date: "Tue", fraud: 18, legitimate: 72 },
+    { date: "Wed", fraud: 10, legitimate: 59 },
+    { date: "Thu", fraud: 24, legitimate: 80 },
+    { date: "Fri", fraud: 16, legitimate: 74 },
+    { date: "Sat", fraud: 29, legitimate: 91 },
+    { date: "Sun", fraud: 20, legitimate: 83 },
+  ];
+
+  return (
+    <section className="panel trend-panel">
+      <PanelHeading
+        title="Fraud Trend Analysis"
+        subtitle="Weekly sample trend"
+        action={<span className="chart-period">This week <ChevronDown size={14} /></span>}
+      />
+      <div className="chart-legend">
+        <span><i className="dot fraud-dot" /> Fraud cases</span>
+        <span><i className="dot legitimate-dot" /> Legitimate cases</span>
+      </div>
+      <div className="trend-chart">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={trendData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+            <CartesianGrid stroke="#26364a" strokeDasharray="3 5" vertical={false} />
+            <XAxis dataKey="date" tick={{ fill: "#91a0b5", fontSize: 10 }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fill: "#91a0b5", fontSize: 10 }} axisLine={false} tickLine={false} />
+            <Tooltip contentStyle={{ background: "#111d2d", border: "1px solid #34445a", borderRadius: 9 }} />
+            <Line type="monotone" dataKey="fraud" name="Fraud" stroke="#f16b91" strokeWidth={2.5} dot={{ r: 3 }} />
+            <Line type="monotone" dataKey="legitimate" name="Legitimate" stroke="#65dfd0" strokeWidth={2.5} dot={{ r: 3 }} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </section>
+  );
+}
+
+function InvestigationQueue({ search, activeFilter, setActiveFilter }) {
+  const filtered = useMemo(() => {
+    return initialInvestigations.filter((item) => {
+      const matchesFilter = activeFilter === "All" || item.status === activeFilter;
+      const query = search.toLowerCase();
+      const matchesSearch = `${item.id} ${item.title} ${item.status} ${item.source}`
+        .toLowerCase().includes(query);
+      return matchesFilter && matchesSearch;
+    });
+  }, [search, activeFilter]);
+
+  return (
+    <section className="panel queue-panel">
+      <PanelHeading
+        title="Investigation Queue"
+        subtitle="Recent sample investigation records"
+        action={<button className="small-link" onClick={() => setActiveFilter("All")}>View all <ArrowUpRight size={14} /></button>}
+      />
+
+      <div className="queue-tabs">
+        {["All", "Fraud", "Suspicious", "Legitimate"].map((filter) => (
+          <button
+            key={filter}
+            className={activeFilter === filter ? "queue-tab active-tab" : "queue-tab"}
+            onClick={() => setActiveFilter(filter)}
+          >
+            {filter}
+            <span>
+              {filter === "All"
+                ? initialInvestigations.length
+                : initialInvestigations.filter((item) => item.status === filter).length}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div className="investigation-list">
+        {filtered.map((item) => (
+          <article className="investigation-item" key={item.id}>
+            <div className="investigation-top">
+              <span className={`status-badge ${item.status.toLowerCase()}`}>
+                {item.status}
+              </span>
+              <span className="source-tag">{item.source}</span>
+              <strong className="investigation-id">{item.id}</strong>
+            </div>
+
+            <h4>{item.title}</h4>
+
+            <div className="investigation-meta">
+              <span><Clock3 size={13} /> {item.time}</span>
+              <span><CreditCard size={13} /> {item.amount}</span>
+              <span className="score-label">Score: {item.score}</span>
+            </div>
+          </article>
+        ))}
+
+        {filtered.length === 0 && (
+          <div className="no-results">
+            <Search size={22} />
+            <p>No matching investigations found.</p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Dashboard({ search }) {
+  const [activeFilter, setActiveFilter] = useState("All");
+
+  return (
+    <>
+      <section className="page-intro">
+        <div>
+          <div className="eyebrow">FRAUD INTELLIGENCE CENTER</div>
+          <h1>Fraud Detection Dashboard</h1>
+          <p>Monitor transaction risk, analyze model activity and review investigations.</p>
+          <div className="filter-line">
+            <span>Viewing <b>Demo overview</b> <ChevronDown size={13} /></span>
+            <i />
+            <span>Classification <b>All</b> <ChevronDown size={13} /></span>
+            <i />
+            <span>Model <b>Random Forest</b></span>
+          </div>
+        </div>
+
+        <div className="intro-status">
+          <span className="live-dot" />
+          Dashboard preview
+        </div>
+      </section>
+
+      <section className="metrics-grid">
+        <Metric title="Sample Investigations" value="100" icon={FileSearch} tone="blue" detail="Illustrative dashboard data" />
+        <Metric title="Fraud Cases" value="52" icon={AlertTriangle} tone="pink" detail="52% of sample cases" />
+        <Metric title="Model" value="Ready" icon={ShieldCheck} tone="green" detail="Random Forest classifier" />
+        <Metric title="Input Features" value="30" icon={Activity} tone="purple" detail="Expected prediction fields" />
+      </section>
+
+      <section className="dashboard-grid">
+        <div className="dashboard-main-column">
+          <div className="top-chart-grid">
+            <DistributionPanel />
+            <ActivityPanel />
+          </div>
+
+          <div className="middle-grid">
+            <RiskPanel />
+            <ResponsePanel />
+          </div>
+
+          <TrendPanel />
+        </div>
+
+        <InvestigationQueue
+          search={search}
+          activeFilter={activeFilter}
+          setActiveFilter={setActiveFilter}
+        />
+      </section>
+
+      <div className="data-disclaimer">
+        <CircleHelp size={15} />
+        Dashboard charts and investigation records currently use sample data.
+        Live model predictions will be displayed after API integration.
+      </div>
+    </>
+  );
+}
+
+function SecondaryPage({ page }) {
+  const content = {
+    Investigations: {
+      title: "Investigations",
+      description: "Review transaction predictions and investigation summaries.",
+      icon: FileSearch,
+      message: "The investigation workspace will be connected to the FastAPI /investigate endpoint in the next integration phase.",
+    },
+    "Context Memory": {
+      title: "Investigation Context",
+      description: "Review evidence and context used by the investigation assistant.",
+      icon: BrainCircuit,
+      message: "This area will display the rule-based investigation evidence, limitations and recommended actions returned by the backend.",
+    },
+  };
+
+  const current = content[page] || content.Investigations;
+  const Icon = current.icon;
+
+  return (
+    <section className="secondary-page panel">
+      <div className="secondary-icon"><Icon size={30} /></div>
+      <h1>{current.title}</h1>
+      <p>{current.description}</p>
+      <div className="coming-soon">
+        <Activity size={18} />
+        {current.message}
+      </div>
+    </section>
+  );
+}
+
+export default function App() {
+  const [activePage, setActivePage] = useState("Dashboard");
+  const [search, setSearch] = useState("");
+
+  return (
+    <div className="app-shell">
+      <Header
+        activePage={activePage}
+        setActivePage={setActivePage}
+        search={search}
+        setSearch={setSearch}
+      />
+
+      <main className="page-content">
+        {activePage === "Dashboard"
+          ? <Dashboard search={search} />
+          : <SecondaryPage page={activePage} />}
+      </main>
+
+      <footer className="app-footer">
+        <span><ShieldCheck size={15} /> FraudShield AI</span>
+        <span>Intelligent Credit Card Fraud Detection</span>
+        <span>Machine Learning Security Platform</span>
+      </footer>
+    </div>
+  );
+}
