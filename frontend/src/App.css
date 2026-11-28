@@ -239,6 +239,26 @@
   display: inline-block;
 }
 
+.intro-status.status-error {
+  color: #ff9bb3;
+  border-color: #663247;
+  background: #321d2a;
+}
+
+.intro-status.status-error .live-dot {
+  background: #f16b91;
+}
+
+.intro-status.status-checking {
+  color: #f1d28d;
+  border-color: #5b4927;
+  background: #2b261b;
+}
+
+.intro-status.status-checking .live-dot {
+  background: #e8b86d;
+}
+
 .metrics-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ShieldCheck, LayoutDashboard, FileSearch, BrainCircuit,
   Search, Bell, SlidersHorizontal, ArrowUpRight, Clock3,
@@ -14,6 +14,7 @@ import {
 } from "recharts";
 
 import "./App.css";
+import { checkApiHealth } from "./services/api";
 
 const COLORS = ["#f16b91", "#f3c96c", "#bd91ee", "#65dfd0", "#66758c"];
 
@@ -497,7 +498,7 @@ function InvestigationQueue({ search, activeFilter, setActiveFilter }) {
   );
 }
 
-function Dashboard({ search }) {
+function Dashboard({ search, apiStatus, healthData }) {
   const [activeFilter, setActiveFilter] = useState("All");
 
   return (
@@ -516,17 +517,64 @@ function Dashboard({ search }) {
           </div>
         </div>
 
-        <div className="intro-status">
+        <div
+          className={`intro-status ${
+            apiStatus === "connected"
+              ? "status-connected"
+              : apiStatus === "error"
+                ? "status-error"
+                : "status-checking"
+          }`}
+          title={
+            apiStatus === "connected"
+              ? "FastAPI backend is healthy and the model is loaded."
+              : apiStatus === "error"
+                ? "The backend is unavailable or the model is not loaded."
+                : "Checking the FastAPI backend connection."
+          }
+        >
           <span className="live-dot" />
-          Dashboard preview
+          {apiStatus === "connected"
+            ? "Backend connected"
+            : apiStatus === "error"
+              ? "Backend unavailable"
+              : "Checking backend..."}
         </div>
       </section>
 
       <section className="metrics-grid">
         <Metric title="Sample Investigations" value="100" icon={FileSearch} tone="blue" detail="Illustrative dashboard data" />
         <Metric title="Fraud Cases" value="52" icon={AlertTriangle} tone="pink" detail="52% of sample cases" />
-        <Metric title="Model" value="Ready" icon={ShieldCheck} tone="green" detail="Random Forest classifier" />
-        <Metric title="Input Features" value="30" icon={Activity} tone="purple" detail="Expected prediction fields" />
+        <Metric
+          title="Model"
+          value={
+            apiStatus === "checking"
+              ? "Checking"
+              : apiStatus === "connected"
+                ? "Ready"
+                : "Offline"
+          }
+          icon={ShieldCheck}
+          tone="green"
+          detail={
+            apiStatus === "connected"
+              ? "Model loaded by the backend"
+              : apiStatus === "checking"
+                ? "Verifying model availability"
+                : "Backend connection required"
+          }
+        />
+        <Metric
+          title="Input Features"
+          value={healthData?.feature_count ?? "—"}
+          icon={Activity}
+          tone="purple"
+          detail={
+            healthData
+              ? "Features expected by the API"
+              : "Feature count unavailable"
+          }
+        />
       </section>
 
       <section className="dashboard-grid">
@@ -553,8 +601,9 @@ function Dashboard({ search }) {
 
       <div className="data-disclaimer">
         <CircleHelp size={15} />
-        Dashboard charts and investigation records currently use sample data.
-        Live model predictions will be displayed after API integration.
+        Backend health and model availability are checked live. Dashboard charts
+        and investigation records still use illustrative sample data; transaction
+        predictions will be connected in the next integration phase.
       </div>
     </>
   );
@@ -595,6 +644,42 @@ function SecondaryPage({ page }) {
 export default function App() {
   const [activePage, setActivePage] = useState("Dashboard");
   const [search, setSearch] = useState("");
+  const [apiStatus, setApiStatus] = useState("checking");
+  const [healthData, setHealthData] = useState(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const refreshApiHealth = async () => {
+      try {
+        const data = await checkApiHealth();
+
+        if (!isMounted) return;
+
+        setHealthData(data);
+        setApiStatus(
+          data.status === "healthy" && data.model_loaded
+            ? "connected"
+            : "error"
+        );
+      } catch {
+        if (!isMounted) return;
+
+        setHealthData(null);
+        setApiStatus("error");
+      }
+    };
+
+    refreshApiHealth();
+
+    // Refresh the backend health status every 15 seconds.
+    const intervalId = setInterval(refreshApiHealth, 15000);
+
+    return () => {
+      isMounted = false;
+      clearInterval(intervalId);
+    };
+  }, []);
 
   return (
     <div className="app-shell">
@@ -607,7 +692,13 @@ export default function App() {
 
       <main className="page-content">
         {activePage === "Dashboard"
-          ? <Dashboard search={search} />
+          ? (
+            <Dashboard
+              search={search}
+              apiStatus={apiStatus}
+              healthData={healthData}
+            />
+          )
           : <SecondaryPage page={activePage} />}
       </main>
 
