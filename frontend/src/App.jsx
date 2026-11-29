@@ -6,7 +6,7 @@ import {
   AlertTriangle, CheckCircle2, Activity, CreditCard,
   ChevronDown, CircleHelp, Menu, X
 } from "lucide-react";
-
+import TransactionPrediction from "./TransactionPrediction";
 import {
   ResponsiveContainer, PieChart, Pie, Cell, Tooltip,
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -125,10 +125,11 @@ const initialInvestigations = [
 function Header({ activePage, setActivePage, search, setSearch }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const navItems = [
-    { label: "Dashboard", icon: LayoutDashboard },
-    { label: "Investigations", icon: FileSearch },
-    { label: "Context Memory", icon: BrainCircuit },
+const navItems = [
+  { label: "Dashboard", icon: LayoutDashboard },
+  { label: "Transaction Prediction", icon: CreditCard },
+  { label: "Investigations", icon: FileSearch },
+  { label: "Context Memory", icon: BrainCircuit },
   ];
 
   return (
@@ -691,15 +692,17 @@ export default function App() {
       />
 
       <main className="page-content">
-        {activePage === "Dashboard"
-          ? (
-            <Dashboard
-              search={search}
-              apiStatus={apiStatus}
-              healthData={healthData}
-            />
-          )
-          : <SecondaryPage page={activePage} />}
+         {activePage === "Dashboard" ? (
+           <Dashboard
+           search={search}
+           apiStatus={apiStatus}
+           healthData={healthData}
+          />
+        ) : activePage === "Transaction Prediction" ? (
+         <TransactionPrediction />
+        ) : (
+         <SecondaryPage page={activePage} />
+       )}
       </main>
 
       <footer className="app-footer">

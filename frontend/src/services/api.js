@@ -17,3 +17,27 @@ export async function checkApiHealth() {
     throw error;
   }
 }
+
+// Send transaction data to the Random Forest prediction API.
+export async function predictTransaction(transaction) {
+  const response = await fetch(`${API_BASE_URL}/predict`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ transaction }),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    const message =
+      typeof data.detail === "string"
+        ? data.detail
+        : data.detail?.message || "Transaction prediction failed.";
+
+    throw new Error(message);
+  }
+
+  return data;
+}
