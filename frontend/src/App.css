@@ -1381,3 +1381,243 @@
     width: 100%;
   }
 }
+/* ================================
+   INVESTIGATIONS PAGE
+================================ */
+
+.investigation-page {
+  width: 100%;
+  color: #e8edf7;
+}
+
+.investigation-heading {
+  margin-bottom: 24px;
+}
+
+.investigation-eyebrow {
+  color: #38bdf8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  margin-bottom: 8px;
+}
+
+.investigation-heading h2 {
+  font-size: 25px;
+  margin: 0 0 8px;
+}
+
+.investigation-heading p {
+  color: #929db1;
+  font-size: 13px;
+}
+
+.investigation-notice {
+  padding: 14px 16px;
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  background: rgba(56, 189, 248, 0.06);
+  border-radius: 10px;
+  color: #a9cce3;
+  font-size: 12px;
+  margin-bottom: 22px;
+}
+
+.investigation-form,
+.investigation-report {
+  background: #111a2b;
+  border: 1px solid #26334a;
+  border-radius: 14px;
+  padding: 22px;
+  margin-bottom: 22px;
+}
+
+.investigation-form-header,
+.investigation-report-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.investigation-form-header h3,
+.investigation-report-heading h3 {
+  font-size: 17px;
+  margin: 0;
+}
+
+.investigation-form-header p {
+  color: #929db1;
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+.investigation-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.investigation-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.investigation-field label {
+  color: #aab6ca;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.investigation-field input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  background: #0b1322;
+  border: 1px solid #2a3850;
+  border-radius: 8px;
+  color: #e8edf7;
+  outline: none;
+  font-size: 12px;
+}
+
+.investigation-field input:focus {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.1);
+}
+
+.investigation-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 22px;
+  flex-wrap: wrap;
+}
+
+.investigation-actions button {
+  padding: 11px 18px;
+  border-radius: 8px;
+  border: 1px solid #33435d;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.investigation-actions button:first-child {
+  background: #0284c7;
+  color: white;
+  border-color: #0284c7;
+}
+
+.investigation-actions button:last-child {
+  background: #1b2940;
+  color: #cbd5e1;
+}
+
+.investigation-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.investigation-error {
+  margin-top: 15px;
+  padding: 12px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #fca5a5;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.investigation-report {
+  border-color: rgba(34, 197, 94, 0.2);
+}
+
+.investigation-prediction {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.investigation-prediction > div {
+  background: #0b1322;
+  border: 1px solid #26334a;
+  border-radius: 10px;
+  padding: 15px;
+}
+
+.investigation-prediction span {
+  display: block;
+  color: #929db1;
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+
+.investigation-prediction strong {
+  font-size: 18px;
+  color: #e8edf7;
+}
+
+.investigation-report-section {
+  padding: 17px 0;
+  border-top: 1px solid #26334a;
+}
+
+.investigation-report-section h4 {
+  font-size: 13px;
+  margin: 0 0 10px;
+  color: #dbeafe;
+}
+
+.investigation-report-section p,
+.investigation-report-section li {
+  color: #aab6ca;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.investigation-report-section ul {
+  padding-left: 20px;
+  margin: 8px 0 0;
+}
+
+.investigation-report-section li {
+  margin-bottom: 7px;
+}
+
+.investigation-authority {
+  padding: 13px;
+  background: rgba(34, 197, 94, 0.07);
+  border: 1px solid rgba(34, 197, 94, 0.2);
+  border-radius: 9px;
+  color: #86efac;
+  font-size: 12px;
+  margin-top: 12px;
+}
+
+.investigation-disclaimer {
+  color: #929db1;
+  font-size: 11px;
+  line-height: 1.6;
+  margin-top: 15px;
+}
+
+@media (max-width: 900px) {
+  .investigation-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .investigation-fields,
+  .investigation-prediction {
+    grid-template-columns: 1fr;
+  }
+
+  .investigation-form,
+  .investigation-report {
+    padding: 16px;
+  }
+}

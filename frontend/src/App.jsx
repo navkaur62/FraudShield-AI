@@ -15,7 +15,7 @@ import {
 
 import "./App.css";
 import { checkApiHealth } from "./services/api";
-
+import Investigations from "./Investigations";
 const COLORS = ["#f16b91", "#f3c96c", "#bd91ee", "#65dfd0", "#66758c"];
 
 const fraudDistribution = [
@@ -691,19 +691,21 @@ export default function App() {
         setSearch={setSearch}
       />
 
-      <main className="page-content">
-         {activePage === "Dashboard" ? (
-           <Dashboard
-           search={search}
-           apiStatus={apiStatus}
-           healthData={healthData}
-          />
-        ) : activePage === "Transaction Prediction" ? (
-         <TransactionPrediction />
-        ) : (
-         <SecondaryPage page={activePage} />
-       )}
-      </main>
+<main className="page-content">
+  {activePage === "Dashboard" ? (
+    <Dashboard
+      search={search}
+      apiStatus={apiStatus}
+      healthData={healthData}
+    />
+  ) : activePage === "Transaction Prediction" ? (
+    <TransactionPrediction />
+  ) : activePage === "Investigations" ? (
+    <Investigations />
+  ) : (
+    <SecondaryPage page={activePage} />
+  )}
+</main>
 
       <footer className="app-footer">
         <span><ShieldCheck size={15} /> FraudShield AI</span>

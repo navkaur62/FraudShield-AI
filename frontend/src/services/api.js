@@ -41,3 +41,27 @@ export async function predictTransaction(transaction) {
 
   return data;
 }
+
+// Generate a rule-based investigation report.
+export async function investigateTransaction(transaction) {
+  const response = await fetch(`${API_BASE_URL}/investigate`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ transaction }),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    const message =
+      typeof data.detail === "string"
+        ? data.detail
+        : data.detail?.message || "Investigation failed.";
+
+    throw new Error(message);
+  }
+
+  return data;
+}
