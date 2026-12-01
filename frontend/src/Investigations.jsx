@@ -1,4 +1,4 @@
-
+import { saveContextMemory } from "./services/contextMemory";
 import { useState } from "react";
 import {
   AlertTriangle,
@@ -64,14 +64,14 @@ export default function Investigations() {
       numericTransaction[feature] = value;
     }
 
+    const response = await investigateTransaction(numericTransaction);
+    setReport(response);
+
+    // Save the completed investigation in browser memory.
     try {
-      setLoading(true);
-      const response = await investigateTransaction(numericTransaction);
-      setReport(response);
-    } catch (err) {
-      setError(err.message || "Unable to generate the investigation report.");
-    } finally {
-      setLoading(false);
+      saveContextMemory(response);
+    } catch (memoryError) {
+      console.error("Context Memory save failed:", memoryError);
     }
   }
 

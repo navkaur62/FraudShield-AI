@@ -12,7 +12,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
   AreaChart, Area, LineChart, Line, Legend
 } from "recharts";
-
+import ContextMemory from "./ContextMemory";
 import "./App.css";
 import { checkApiHealth } from "./services/api";
 import Investigations from "./Investigations";
@@ -691,6 +691,7 @@ export default function App() {
         setSearch={setSearch}
       />
 
+
 <main className="page-content">
   {activePage === "Dashboard" ? (
     <Dashboard
@@ -702,10 +703,14 @@ export default function App() {
     <TransactionPrediction />
   ) : activePage === "Investigations" ? (
     <Investigations />
+  ) : activePage === "Context Memory" ? (
+    <ContextMemory />
   ) : (
     <SecondaryPage page={activePage} />
   )}
 </main>
+
+
 
       <footer className="app-footer">
         <span><ShieldCheck size={15} /> FraudShield AI</span>
