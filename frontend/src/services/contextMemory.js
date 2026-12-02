@@ -2,56 +2,52 @@
 const STORAGE_KEY = "fraudshield_context_memory";
 const MAX_RECORDS = 50;
 
-// Retrieve saved investigation records.
-export function getContextMemory() {
+const notifyMemoryChanged = () => {
+  window.dispatchEvent(new Event("fraudshield-memory-updated"));
+};
+
+export const getContextMemory = () => {
   try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? JSON.parse(stored) : [];
+    const storedRecords = localStorage.getItem(STORAGE_KEY);
+    return storedRecords ? JSON.parse(storedRecords) : [];
   } catch (error) {
-    console.error("Unable to read context memory:", error);
+    console.error("Unable to read Context Memory:", error);
     return [];
   }
-}
+};
 
-// Save a completed investigation report.
-export function saveContextMemory(report) {
-  try {
-    const records = getContextMemory();
+export const saveContextMemory = (report) => {
+  const newRecord = {
+    id: crypto.randomUUID(),
+    createdAt: new Date().toISOString(),
+    prediction: report.prediction,
+    investigation: report.investigation,
+    decisionAuthority: report.decision_authority,
+    disclaimer: report.disclaimer,
+  };
 
-    const record = {
-      id: crypto.randomUUID(),
-      createdAt: new Date().toISOString(),
-      prediction: report.prediction,
-      investigation: report.investigation,
-      decisionAuthority: report.decision_authority,
-      disclaimer: report.disclaimer,
-    };
-
-    const updatedRecords = [record, ...records].slice(0, MAX_RECORDS);
-
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(updatedRecords)
-    );
-
-    return record;
-  } catch (error) {
-    console.error("Unable to save context memory:", error);
-    throw new Error("Could not save the investigation to Context Memory.");
-  }
-}
-
-// Delete one saved investigation.
-export function deleteContextMemory(id) {
-  const records = getContextMemory();
-  const updatedRecords = records.filter((record) => record.id !== id);
+  const existingRecords = getContextMemory();
+  const updatedRecords = [newRecord, ...existingRecords].slice(
+    0,
+    MAX_RECORDS
+  );
 
   localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedRecords));
+  notifyMemoryChanged();
 
-  return updatedRecords;
-}
+  return newRecord;
+};
 
-// Clear all saved investigation records.
-export function clearContextMemory() {
+export const deleteContextMemory = (id) => {
+  const updatedRecords = getContextMemory().filter(
+    (record) => record.id !== id
+  );
+
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedRecords));
+  notifyMemoryChanged();
+};
+
+export const clearContextMemory = () => {
   localStorage.removeItem(STORAGE_KEY);
-}
+  notifyMemoryChanged();
+};

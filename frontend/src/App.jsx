@@ -13,6 +13,7 @@ import {
   AreaChart, Area, LineChart, Line, Legend
 } from "recharts";
 import ContextMemory from "./ContextMemory";
+import { getContextMemory } from "./services/contextMemory";
 import "./App.css";
 import { checkApiHealth } from "./services/api";
 import Investigations from "./Investigations";
@@ -220,13 +221,38 @@ function PanelHeading({ title, subtitle, action }) {
   );
 }
 
-function DistributionPanel() {
+
+function DistributionPanel({ records }) {
+  const fraudCount = records.filter(
+    (record) =>
+      record.prediction?.label?.toLowerCase() === "fraudulent"
+  ).length;
+
+  const legitimateCount = records.filter(
+    (record) =>
+      record.prediction?.label?.toLowerCase() === "legitimate"
+  ).length;
+
+  const otherCount = records.length - fraudCount - legitimateCount;
+
+  const distributionData = [
+    { name: "Fraudulent", value: fraudCount, color: "#f16b91" },
+    { name: "Legitimate", value: legitimateCount, color: "#65dfd0" },
+    { name: "Other", value: otherCount, color: "#66758c" },
+  ].filter((item) => item.value > 0);
+
+  const total = records.length;
+
   return (
     <section className="panel distribution-panel">
       <PanelHeading
         title="Investigation Distribution"
-        subtitle="Classification breakdown"
-        action={<span className="chart-period">Demo data <ChevronDown size={14} /></span>}
+        subtitle="Actual saved investigation classifications"
+        action={
+          <span className="chart-period">
+            Live records
+          </span>
+        }
       />
 
       <div className="distribution-content">
@@ -234,7 +260,7 @@ function DistributionPanel() {
           <ResponsiveContainer width="100%" height={220}>
             <PieChart>
               <Pie
-                data={fraudDistribution}
+                data={distributionData}
                 dataKey="value"
                 nameKey="name"
                 cx="50%"
@@ -244,10 +270,11 @@ function DistributionPanel() {
                 paddingAngle={4}
                 stroke="none"
               >
-                {fraudDistribution.map((entry) => (
+                {distributionData.map((entry) => (
                   <Cell key={entry.name} fill={entry.color} />
                 ))}
               </Pie>
+
               <Tooltip
                 contentStyle={{
                   background: "#111d2d",
@@ -258,28 +285,46 @@ function DistributionPanel() {
               />
             </PieChart>
           </ResponsiveContainer>
+
           <div className="donut-center">
-            <strong>100</strong>
-            <span>Cases</span>
+            <strong>{total}</strong>
+            <span>Reports</span>
           </div>
         </div>
 
         <div className="legend-list">
-          {fraudDistribution.map((item) => (
+          {[
+            { name: "Fraudulent", value: fraudCount, color: "#f16b91" },
+            { name: "Legitimate", value: legitimateCount, color: "#65dfd0" },
+            { name: "Other", value: otherCount, color: "#66758c" },
+          ].map((item) => (
             <div className="legend-row" key={item.name}>
               <span className="legend-name">
                 <i style={{ background: item.color }} />
                 {item.name}
               </span>
+
               <strong>{item.value}</strong>
-              <span className="legend-percent">{item.value}%</span>
+
+              <span className="legend-percent">
+                {total > 0
+                  ? `${((item.value / total) * 100).toFixed(1)}%`
+                  : "0%"}
+              </span>
             </div>
           ))}
+
+          {total === 0 && (
+            <p className="muted">
+              No saved investigation reports yet.
+            </p>
+          )}
         </div>
       </div>
     </section>
   );
 }
+
 
 function ActivityPanel() {
   return (
@@ -502,6 +547,37 @@ function InvestigationQueue({ search, activeFilter, setActiveFilter }) {
 function Dashboard({ search, apiStatus, healthData }) {
   const [activeFilter, setActiveFilter] = useState("All");
 
+  // Load saved investigation reports from Context Memory.
+  const [records, setRecords] = useState(() => getContextMemory());
+
+  // Refresh whenever an investigation is saved, deleted, or cleared.
+  useEffect(() => {
+    const refreshRecords = () => {
+      setRecords(getContextMemory());
+    };
+
+    window.addEventListener("fraudshield-memory-updated", refreshRecords);
+
+    return () => {
+      window.removeEventListener(
+        "fraudshield-memory-updated",
+        refreshRecords
+      );
+    };
+  }, []);
+
+  const totalInvestigations = records.length;
+
+  const fraudCount = records.filter(
+    (record) =>
+      record.prediction?.label?.toLowerCase() === "fraudulent"
+  ).length;
+
+  const legitimateCount = records.filter(
+    (record) =>
+      record.prediction?.label?.toLowerCase() === "legitimate"
+  ).length;
+
   return (
     <>
       <section className="page-intro">
@@ -544,8 +620,29 @@ function Dashboard({ search, apiStatus, healthData }) {
       </section>
 
       <section className="metrics-grid">
-        <Metric title="Sample Investigations" value="100" icon={FileSearch} tone="blue" detail="Illustrative dashboard data" />
-        <Metric title="Fraud Cases" value="52" icon={AlertTriangle} tone="pink" detail="52% of sample cases" />
+<Metric
+  title="Total Investigations"
+  value={totalInvestigations}
+  icon={FileSearch}
+  tone="blue"
+  detail="Saved investigation reports"
+/>
+
+<Metric
+  title="Fraud Predictions"
+  value={fraudCount}
+  icon={AlertTriangle}
+  tone="pink"
+  detail="Classified as fraudulent"
+/>
+
+<Metric
+  title="Legitimate Predictions"
+  value={legitimateCount}
+  icon={CheckCircle2}
+  tone="green"
+  detail="Classified as legitimate"
+/>
         <Metric
           title="Model"
           value={
@@ -581,7 +678,7 @@ function Dashboard({ search, apiStatus, healthData }) {
       <section className="dashboard-grid">
         <div className="dashboard-main-column">
           <div className="top-chart-grid">
-            <DistributionPanel />
+            <DistributionPanel records={records} />
             <ActivityPanel />
           </div>
 
