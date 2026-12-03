@@ -442,13 +442,68 @@ function ActivityPanel({ records }) {
   );
 }
 
-function RiskPanel() {
+
+function RiskPanel({ records }) {
+  // Read actual fraud probabilities from saved reports.
+  const probabilities = records
+    .map((record) => Number(record.prediction?.fraud_probability))
+    .filter(
+      (probability) =>
+        Number.isFinite(probability) &&
+        probability >= 0 &&
+        probability <= 1
+    );
+
+  const total = probabilities.length;
+
+  const averageProbability =
+    total > 0
+      ? probabilities.reduce((sum, value) => sum + value, 0) / total
+      : 0;
+
+  const highestProbability =
+    total > 0 ? Math.max(...probabilities) : 0;
+
+  // These are descriptive score groups, not model decision thresholds.
+  const highRiskCount = probabilities.filter(
+    (value) => value >= 0.7
+  ).length;
+
+  const lowRiskCount = probabilities.filter(
+    (value) => value < 0.3
+  ).length;
+
+  const riskFactors = [
+    {
+      name: "Average Fraud Probability",
+      value: averageProbability * 100,
+    },
+    {
+      name: "Highest Fraud Probability",
+      value: highestProbability * 100,
+    },
+    {
+      name: "High Probability Reports (70%+)",
+      value: total > 0 ? (highRiskCount / total) * 100 : 0,
+      count: highRiskCount,
+    },
+    {
+      name: "Low Probability Reports (Below 30%)",
+      value: total > 0 ? (lowRiskCount / total) * 100 : 0,
+      count: lowRiskCount,
+    },
+  ];
+
   return (
     <section className="panel risk-panel">
       <PanelHeading
-        title="Risk Indicators"
-        subtitle="Illustrative risk factor scores"
-        action={<span className="small-link">View analysis <ArrowUpRight size={14} /></span>}
+        title="Risk Overview"
+        subtitle="Model-estimated fraud probabilities"
+        action={
+          <span className="small-link">
+            {total} Reports
+          </span>
+        }
       />
 
       <div className="risk-list">
@@ -456,24 +511,40 @@ function RiskPanel() {
           <div className="risk-row" key={factor.name}>
             <div className="risk-label">
               <span>{factor.name}</span>
-              <strong>{factor.value}%</strong>
+              <strong>
+                {factor.count !== undefined
+                  ? `${factor.count} (${factor.value.toFixed(1)}%)`
+                  : `${factor.value.toFixed(1)}%`}
+              </strong>
             </div>
+
             <div className="progress-track">
               <div
                 className={`progress-fill progress-${index}`}
-                style={{ width: `${factor.value}%` }}
+                style={{
+                  width: `${Math.min(100, factor.value)}%`,
+                }}
               />
             </div>
           </div>
         ))}
       </div>
+
       <div className="risk-note">
         <AlertTriangle size={15} />
-        Risk indicators are illustrative, not actual SHAP explanations.
+        Scores are model-estimated probabilities, not SHAP explanations
+        or confirmed fraud findings.
       </div>
+
+      {total === 0 && (
+        <p className="muted">
+          No saved reports with valid fraud probabilities yet.
+        </p>
+      )}
     </section>
   );
 }
+
 
 function ResponsePanel() {
   return (
@@ -764,7 +835,7 @@ function Dashboard({ search, apiStatus, healthData }) {
           </div>
 
           <div className="middle-grid">
-            <RiskPanel />
+            <RiskPanel records={records} />
             <ResponsePanel />
           </div>
 
