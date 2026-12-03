@@ -326,36 +326,117 @@ function DistributionPanel({ records }) {
 }
 
 
-function ActivityPanel() {
+
+function ActivityPanel({ records }) {
+  // Create the last 7 calendar days.
+  const activityData = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() - (6 - index));
+
+    const dayRecords = records.filter((record) => {
+      const recordDate = new Date(record.createdAt);
+      return (
+        !Number.isNaN(recordDate.getTime()) &&
+        recordDate.toDateString() === date.toDateString()
+      );
+    });
+
+    return {
+      day: date.toLocaleDateString("en-US", { weekday: "short" }),
+      fraud: dayRecords.filter(
+        (record) =>
+          record.prediction?.label?.toLowerCase() === "fraudulent"
+      ).length,
+      legitimate: dayRecords.filter(
+        (record) =>
+          record.prediction?.label?.toLowerCase() === "legitimate"
+      ).length,
+      other: dayRecords.filter(
+        (record) =>
+          !["fraudulent", "legitimate"].includes(
+            record.prediction?.label?.toLowerCase()
+          )
+      ).length,
+    };
+  });
+
+  const hasActivity = activityData.some(
+    (item) => item.fraud + item.legitimate + item.other > 0
+  );
+
   return (
     <section className="panel activity-chart-panel">
       <PanelHeading
         title="Transaction Activity"
-        subtitle="Daily classification volume"
-        action={<span className="chart-period">Last 30 days <ChevronDown size={14} /></span>}
+        subtitle="Actual saved investigation volume"
+        action={<span className="chart-period">Last 7 days</span>}
       />
 
       <div className="chart-legend">
-        <span><i className="dot fraud-dot" /> Fraud</span>
-        <span><i className="dot suspicious-dot" /> Suspicious</span>
+        <span><i className="dot fraud-dot" /> Fraudulent</span>
         <span><i className="dot legitimate-dot" /> Legitimate</span>
+        <span><i className="dot suspicious-dot" /> Other</span>
       </div>
 
       <div className="large-chart">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={activityData} margin={{ top: 12, right: 8, left: -18, bottom: 0 }}>
-            <CartesianGrid stroke="#26364a" strokeDasharray="3 5" vertical={false} />
-            <XAxis dataKey="day" tick={{ fill: "#91a0b5", fontSize: 10 }} axisLine={false} tickLine={false} interval={2} />
-            <YAxis tick={{ fill: "#91a0b5", fontSize: 10 }} axisLine={false} tickLine={false} />
-            <Tooltip
-              contentStyle={{ background: "#111d2d", border: "1px solid #34445a", borderRadius: 9 }}
-              labelStyle={{ color: "#fff" }}
-            />
-            <Bar dataKey="fraud" stackId="a" fill="#f16b91" radius={[2, 2, 0, 0]} />
-            <Bar dataKey="suspicious" stackId="a" fill="#f3c96c" />
-            <Bar dataKey="legitimate" stackId="a" fill="#65dfd0" />
-          </BarChart>
-        </ResponsiveContainer>
+        {hasActivity ? (
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={activityData}
+              margin={{ top: 12, right: 8, left: -18, bottom: 0 }}
+            >
+              <CartesianGrid
+                stroke="#26364a"
+                strokeDasharray="3 5"
+                vertical={false}
+              />
+              <XAxis
+                dataKey="day"
+                tick={{ fill: "#91a0b5", fontSize: 10 }}
+                axisLine={false}
+                tickLine={false}
+              />
+              <YAxis
+                allowDecimals={false}
+                tick={{ fill: "#91a0b5", fontSize: 10 }}
+                axisLine={false}
+                tickLine={false}
+              />
+              <Tooltip
+                contentStyle={{
+                  background: "#111d2d",
+                  border: "1px solid #34445a",
+                  borderRadius: 9,
+                }}
+                labelStyle={{ color: "#fff" }}
+              />
+              <Bar
+                dataKey="fraud"
+                name="Fraudulent"
+                stackId="a"
+                fill="#f16b91"
+              />
+              <Bar
+                dataKey="legitimate"
+                name="Legitimate"
+                stackId="a"
+                fill="#65dfd0"
+              />
+              <Bar
+                dataKey="other"
+                name="Other"
+                stackId="a"
+                fill="#f3c96c"
+                radius={[2, 2, 0, 0]}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        ) : (
+          <p className="muted">
+            No investigation activity recorded in the last 7 days.
+          </p>
+        )}
       </div>
     </section>
   );
@@ -679,7 +760,7 @@ function Dashboard({ search, apiStatus, healthData }) {
         <div className="dashboard-main-column">
           <div className="top-chart-grid">
             <DistributionPanel records={records} />
-            <ActivityPanel />
+            <ActivityPanel records={records} />
           </div>
 
           <div className="middle-grid">
