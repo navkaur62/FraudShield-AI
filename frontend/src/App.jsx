@@ -628,62 +628,169 @@ function TrendPanel() {
   );
 }
 
-function InvestigationQueue({ search, activeFilter, setActiveFilter }) {
+
+function InvestigationQueue({
+  records,
+  search,
+  activeFilter,
+  setActiveFilter,
+}) {
   const filtered = useMemo(() => {
-    return initialInvestigations.filter((item) => {
-      const matchesFilter = activeFilter === "All" || item.status === activeFilter;
+    return records.filter((record) => {
+      const label = record.prediction?.label || "Other";
+
+      const status =
+        label.toLowerCase() === "fraudulent"
+          ? "Fraud"
+          : label.toLowerCase() === "legitimate"
+            ? "Legitimate"
+            : "Other";
+
+      const matchesFilter =
+        activeFilter === "All" || status === activeFilter;
+
+      const id = record.id
+        ? record.id.slice(0, 8).toUpperCase()
+        : "UNKNOWN";
+
       const query = search.toLowerCase();
-      const matchesSearch = `${item.id} ${item.title} ${item.status} ${item.source}`
-        .toLowerCase().includes(query);
-      return matchesFilter && matchesSearch;
+
+      const summary =
+        typeof record.investigation === "string"
+          ? record.investigation
+          : JSON.stringify(record.investigation || "");
+
+      const searchableText =
+        `${id} ${label} ${status} ${summary}`.toLowerCase();
+
+      return matchesFilter && searchableText.includes(query);
     });
-  }, [search, activeFilter]);
+  }, [records, search, activeFilter]);
+
+  const getCount = (filter) => {
+    return records.filter((record) => {
+      const label = record.prediction?.label?.toLowerCase();
+
+      if (filter === "All") return true;
+      if (filter === "Fraud") return label === "fraudulent";
+      if (filter === "Legitimate") return label === "legitimate";
+      if (filter === "Other") {
+        return !["fraudulent", "legitimate"].includes(label);
+      }
+
+      return false;
+    }).length;
+  };
 
   return (
     <section className="panel queue-panel">
       <PanelHeading
         title="Investigation Queue"
-        subtitle="Recent sample investigation records"
-        action={<button className="small-link" onClick={() => setActiveFilter("All")}>View all <ArrowUpRight size={14} /></button>}
+        subtitle="Recent saved investigation reports"
+        action={
+          <button
+            className="small-link"
+            onClick={() => setActiveFilter("All")}
+          >
+            View all <ArrowUpRight size={14} />
+          </button>
+        }
       />
 
       <div className="queue-tabs">
-        {["All", "Fraud", "Suspicious", "Legitimate"].map((filter) => (
+        {["All", "Fraud", "Legitimate", "Other"].map((filter) => (
           <button
             key={filter}
-            className={activeFilter === filter ? "queue-tab active-tab" : "queue-tab"}
+            className={
+              activeFilter === filter
+                ? "queue-tab active-tab"
+                : "queue-tab"
+            }
             onClick={() => setActiveFilter(filter)}
           >
             {filter}
-            <span>
-              {filter === "All"
-                ? initialInvestigations.length
-                : initialInvestigations.filter((item) => item.status === filter).length}
-            </span>
+            <span>{getCount(filter)}</span>
           </button>
         ))}
       </div>
 
       <div className="investigation-list">
-        {filtered.map((item) => (
-          <article className="investigation-item" key={item.id}>
-            <div className="investigation-top">
-              <span className={`status-badge ${item.status.toLowerCase()}`}>
-                {item.status}
-              </span>
-              <span className="source-tag">{item.source}</span>
-              <strong className="investigation-id">{item.id}</strong>
-            </div>
+        {filtered.map((record) => {
+          const label = record.prediction?.label || "Other";
 
-            <h4>{item.title}</h4>
+          const status =
+            label.toLowerCase() === "fraudulent"
+              ? "Fraud"
+              : label.toLowerCase() === "legitimate"
+                ? "Legitimate"
+                : "Other";
 
-            <div className="investigation-meta">
-              <span><Clock3 size={13} /> {item.time}</span>
-              <span><CreditCard size={13} /> {item.amount}</span>
-              <span className="score-label">Score: {item.score}</span>
-            </div>
-          </article>
-        ))}
+          const id = record.id
+            ? record.id.slice(0, 8).toUpperCase()
+            : "UNKNOWN";
+
+          const probability = Number(
+            record.prediction?.fraud_probability
+          );
+
+          const validProbability =
+            Number.isFinite(probability) &&
+            probability >= 0 &&
+            probability <= 1;
+
+          const date = record.createdAt
+            ? new Date(record.createdAt)
+            : null;
+
+          const formattedDate =
+            date && !Number.isNaN(date.getTime())
+              ? date.toLocaleString()
+              : "Date unavailable";
+
+          const investigationText =
+            typeof record.investigation === "string"
+              ? record.investigation
+              : record.investigation?.summary ||
+                record.investigation?.assessment ||
+                "Investigation report saved";
+
+          return (
+            <article className="investigation-item" key={record.id}>
+              <div className="investigation-top">
+                <span
+                  className={`status-badge ${status.toLowerCase()}`}
+                >
+                  {status}
+                </span>
+
+                <span className="source-tag">
+                  Context Memory
+                </span>
+
+                <strong className="investigation-id">
+                  {id}
+                </strong>
+              </div>
+
+              <h4>Investigation {id}</h4>
+
+              <p>{investigationText}</p>
+
+              <div className="investigation-meta">
+                <span>
+                  <Clock3 size={13} /> {formattedDate}
+                </span>
+
+                <span className="score-label">
+                  Score:{" "}
+                  {validProbability
+                    ? `${(probability * 100).toFixed(1)}%`
+                    : "Unavailable"}
+                </span>
+              </div>
+            </article>
+          );
+        })}
 
         {filtered.length === 0 && (
           <div className="no-results">
@@ -843,6 +950,7 @@ function Dashboard({ search, apiStatus, healthData }) {
         </div>
 
         <InvestigationQueue
+          records={records}
           search={search}
           activeFilter={activeFilter}
           setActiveFilter={setActiveFilter}
