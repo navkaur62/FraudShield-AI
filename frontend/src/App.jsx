@@ -4,7 +4,7 @@ import {
   ShieldCheck, LayoutDashboard, FileSearch, BrainCircuit,
   Search, Bell, SlidersHorizontal, ArrowUpRight, Clock3,
   AlertTriangle, CheckCircle2, Activity, CreditCard,
-  ChevronDown, CircleHelp, Menu, X
+  ChevronDown, CircleHelp, Menu, X, BarChart3
 } from "lucide-react";
 import TransactionPrediction from "./TransactionPrediction";
 import {
@@ -15,8 +15,12 @@ import {
 import ContextMemory from "./ContextMemory";
 import { getContextMemory } from "./services/contextMemory";
 import "./App.css";
-import { checkApiHealth } from "./services/api";
+import {
+  checkApiHealth,
+  getModelEvaluation,
+} from "./services/api";
 import Investigations from "./Investigations";
+import ModelEvaluation from "./ModelEvaluation";
 const COLORS = ["#f16b91", "#f3c96c", "#bd91ee", "#65dfd0", "#66758c"];
 
 const fraudDistribution = [
@@ -131,8 +135,8 @@ const navItems = [
   { label: "Transaction Prediction", icon: CreditCard },
   { label: "Investigations", icon: FileSearch },
   { label: "Context Memory", icon: BrainCircuit },
-  ];
-
+  { label: "Model Evaluation", icon: BarChart3 },
+];
   return (
     <header className="main-header">
       <div className="brand">
@@ -1061,8 +1065,10 @@ export default function App() {
   ) : activePage === "Investigations" ? (
     <Investigations />
   ) : activePage === "Context Memory" ? (
-    <ContextMemory />
-  ) : (
+  <ContextMemory />
+) : activePage === "Model Evaluation" ? (
+  <ModelEvaluation />
+) : (
     <SecondaryPage page={activePage} />
   )}
 </main>

@@ -1,7 +1,7 @@
 
 from pathlib import Path
 import math
-
+import json
 import joblib
 import pandas as pd
 from fastapi import FastAPI, HTTPException
@@ -157,3 +157,42 @@ def investigate_transaction(request: PredictionRequest):
         ),
   
     }
+
+@app.get("/model-evaluation")
+def get_model_evaluation():
+    """Return saved model metrics and threshold comparison results."""
+
+    metrics_path = (
+        PROJECT_ROOT / "reports" / "model" / "metrics.json"
+    )
+    threshold_path = (
+        PROJECT_ROOT / "reports" / "model" / "threshold_comparison.csv"
+    )
+
+    if not metrics_path.exists() or not threshold_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Model evaluation report files were not found.",
+        )
+
+    try:
+        with open(metrics_path, "r", encoding="utf-8") as file:
+            metrics = json.load(file)
+
+        threshold_df = pd.read_csv(threshold_path)
+        threshold_comparison = threshold_df.to_dict(
+            orient="records"
+        )
+
+        return {
+            "model_metrics": metrics,
+            "threshold_comparison": threshold_comparison,
+            "production_threshold": THRESHOLD,
+            "model_name": "Random Forest",
+        }
+
+    except (json.JSONDecodeError, pd.errors.ParserError) as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Could not read evaluation reports: {error}",
+        )

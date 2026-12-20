@@ -65,3 +65,21 @@ export async function investigateTransaction(transaction) {
 
   return data;
 }
+
+// Fetch saved model evaluation metrics from the backend.
+export async function getModelEvaluation() {
+  const response = await fetch(`${API_BASE_URL}/model-evaluation`);
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    const message =
+      typeof data.detail === "string"
+        ? data.detail
+        : "Failed to load model evaluation data.";
+
+    throw new Error(message);
+  }
+
+  return data;
+}
