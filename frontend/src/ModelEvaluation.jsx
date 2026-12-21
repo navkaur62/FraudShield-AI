@@ -92,7 +92,7 @@ export default function ModelEvaluation() {
     model: item.model,
     Precision: Number(item.precision),
     Recall: Number(item.recall),
-    F1: Number(item.f1),
+    F1: Number(item.f1_score),
     "Average Precision": Number(item.average_precision),
   }));
 
@@ -149,7 +149,7 @@ export default function ModelEvaluation() {
           />
           <MetricCard
             title="F1 Score"
-            value={formatPercent(randomForest.f1)}
+            value={formatPercent(randomForest.f1_score)}
             description="Balance between precision and recall"
             icon={Activity}
           />
