@@ -71,14 +71,6 @@ const riskFactors = [
   { name: "Model risk score", value: 39 },
 ];
 
-const responseData = [
-  { stage: "Detection", time: 0.02 },
-  { stage: "Prediction", time: 0.18 },
-  { stage: "Investigation", time: 0.42 },
-  { stage: "Review", time: 0.65 },
-  { stage: "Resolution", time: 0.9 },
-];
-
 const initialInvestigations = [
   {
     id: "INV-298",
@@ -550,12 +542,38 @@ function RiskPanel({ records }) {
 }
 
 
-function ResponsePanel() {
+
+function ResponsePanel({ records }) {
+  const total = records.length;
+
+  const fraudCount = records.filter(
+    (record) =>
+      record.prediction?.label?.toLowerCase() === "fraudulent"
+  ).length;
+
+  const legitimateCount = records.filter(
+    (record) =>
+      record.prediction?.label?.toLowerCase() === "legitimate"
+  ).length;
+
+  const probabilities = records
+    .map((record) => Number(record.prediction?.fraud_probability))
+    .filter(
+      (value) =>
+        Number.isFinite(value) && value >= 0 && value <= 1
+    );
+
+  const averageProbability =
+    probabilities.length > 0
+      ? probabilities.reduce((sum, value) => sum + value, 0) /
+        probabilities.length
+      : null;
+
   return (
     <section className="panel response-panel">
       <PanelHeading
-        title="Model Response Metrics"
-        subtitle="Illustrative processing stages"
+        title="Investigation Summary"
+        subtitle="Statistics from saved investigation records"
         action={<Activity size={18} className="muted" />}
       />
 
@@ -567,66 +585,147 @@ function ResponsePanel() {
         <span className="ready-pill"><i /> Model configured</span>
       </div>
 
-      <div className="response-chart">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={responseData} margin={{ top: 10, right: 5, left: -20, bottom: 0 }}>
-            <defs>
-              <linearGradient id="responseGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#5bbcff" stopOpacity={0.35} />
-                <stop offset="95%" stopColor="#5bbcff" stopOpacity={0.02} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid stroke="#26364a" strokeDasharray="3 5" vertical={false} />
-            <XAxis dataKey="stage" tick={{ fill: "#91a0b5", fontSize: 9 }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fill: "#91a0b5", fontSize: 9 }} axisLine={false} tickLine={false} />
-            <Tooltip contentStyle={{ background: "#111d2d", border: "1px solid #34445a", borderRadius: 9 }} />
-            <Area type="monotone" dataKey="time" stroke="#5bbcff" strokeWidth={2} fill="url(#responseGradient)" />
-          </AreaChart>
-        </ResponsiveContainer>
+      <div className="response-stats">
+        <div>
+          <span>Total Reports</span>
+          <strong>{total}</strong>
+        </div>
+        <div>
+          <span>Fraud Reports</span>
+          <strong>{fraudCount}</strong>
+        </div>
+        <div>
+          <span>Legitimate Reports</span>
+          <strong>{legitimateCount}</strong>
+        </div>
       </div>
 
       <div className="response-stats">
-        <div><span>Model</span><strong>Random Forest</strong></div>
-        <div><span>Features</span><strong>30 inputs</strong></div>
-        <div><span>Assistant</span><strong>Rule-based</strong></div>
+        <div>
+          <span>Average Fraud Probability</span>
+          <strong>
+            {averageProbability === null
+              ? "—"
+              : `${(averageProbability * 100).toFixed(2)}%`}
+          </strong>
+        </div>
+        <div>
+          <span>Probability Records</span>
+          <strong>{probabilities.length}</strong>
+        </div>
       </div>
+
+      {total === 0 && (
+        <p className="muted">
+          No saved investigation records available yet.
+        </p>
+      )}
     </section>
   );
 }
 
-function TrendPanel() {
-  const trendData = [
-    { date: "Mon", fraud: 12, legitimate: 64 },
-    { date: "Tue", fraud: 18, legitimate: 72 },
-    { date: "Wed", fraud: 10, legitimate: 59 },
-    { date: "Thu", fraud: 24, legitimate: 80 },
-    { date: "Fri", fraud: 16, legitimate: 74 },
-    { date: "Sat", fraud: 29, legitimate: 91 },
-    { date: "Sun", fraud: 20, legitimate: 83 },
-  ];
+
+function TrendPanel({ records }) {
+  const trendData = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() - (6 - index));
+
+    const dayRecords = records.filter((record) => {
+      const createdAt = new Date(record.createdAt);
+
+      return (
+        !Number.isNaN(createdAt.getTime()) &&
+        createdAt.toDateString() === date.toDateString()
+      );
+    });
+
+    return {
+      date: date.toLocaleDateString("en-IN", {
+        weekday: "short",
+      }),
+      fraud: dayRecords.filter(
+        (record) =>
+          record.prediction?.label?.toLowerCase() === "fraudulent"
+      ).length,
+      legitimate: dayRecords.filter(
+        (record) =>
+          record.prediction?.label?.toLowerCase() === "legitimate"
+      ).length,
+    };
+  });
+
+  const hasRecords = trendData.some(
+    (item) => item.fraud > 0 || item.legitimate > 0
+  );
 
   return (
     <section className="panel trend-panel">
       <PanelHeading
         title="Fraud Trend Analysis"
-        subtitle="Weekly sample trend"
-        action={<span className="chart-period">This week <ChevronDown size={14} /></span>}
+        subtitle="Daily saved predictions over the last 7 days"
+        action={<span className="chart-period">Last 7 days</span>}
       />
+
       <div className="chart-legend">
         <span><i className="dot fraud-dot" /> Fraud cases</span>
         <span><i className="dot legitimate-dot" /> Legitimate cases</span>
       </div>
+
       <div className="trend-chart">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={trendData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-            <CartesianGrid stroke="#26364a" strokeDasharray="3 5" vertical={false} />
-            <XAxis dataKey="date" tick={{ fill: "#91a0b5", fontSize: 10 }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fill: "#91a0b5", fontSize: 10 }} axisLine={false} tickLine={false} />
-            <Tooltip contentStyle={{ background: "#111d2d", border: "1px solid #34445a", borderRadius: 9 }} />
-            <Line type="monotone" dataKey="fraud" name="Fraud" stroke="#f16b91" strokeWidth={2.5} dot={{ r: 3 }} />
-            <Line type="monotone" dataKey="legitimate" name="Legitimate" stroke="#65dfd0" strokeWidth={2.5} dot={{ r: 3 }} />
-          </LineChart>
-        </ResponsiveContainer>
+        {hasRecords ? (
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart
+              data={trendData}
+              margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+            >
+              <CartesianGrid
+                stroke="#26364a"
+                strokeDasharray="3 5"
+                vertical={false}
+              />
+              <XAxis
+                dataKey="date"
+                tick={{ fill: "#91a0b5", fontSize: 10 }}
+                axisLine={false}
+                tickLine={false}
+              />
+              <YAxis
+                allowDecimals={false}
+                tick={{ fill: "#91a0b5", fontSize: 10 }}
+                axisLine={false}
+                tickLine={false}
+              />
+              <Tooltip
+                contentStyle={{
+                  background: "#111d2d",
+                  border: "1px solid #34445a",
+                  borderRadius: 9,
+                }}
+              />
+              <Line
+                type="monotone"
+                dataKey="fraud"
+                name="Fraud"
+                stroke="#f16b91"
+                strokeWidth={2.5}
+                dot={{ r: 3 }}
+              />
+              <Line
+                type="monotone"
+                dataKey="legitimate"
+                name="Legitimate"
+                stroke="#65dfd0"
+                strokeWidth={2.5}
+                dot={{ r: 3 }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        ) : (
+          <p className="muted">
+            No saved predictions found in the last 7 days.
+          </p>
+        )}
       </div>
     </section>
   );
@@ -947,10 +1046,10 @@ function Dashboard({ search, apiStatus, healthData }) {
 
           <div className="middle-grid">
             <RiskPanel records={records} />
-            <ResponsePanel />
+            <ResponsePanel records={records} />
           </div>
 
-          <TrendPanel />
+          <TrendPanel records={records} />
         </div>
 
         <InvestigationQueue
@@ -963,9 +1062,9 @@ function Dashboard({ search, apiStatus, healthData }) {
 
       <div className="data-disclaimer">
         <CircleHelp size={15} />
-        Backend health and model availability are checked live. Dashboard charts
-        and investigation records still use illustrative sample data; transaction
-        predictions will be connected in the next integration phase.
+          Dashboard investigation statistics and charts use saved Context Memory
+          records. Model health and availability are checked live through the backend.
+
       </div>
     </>
   );

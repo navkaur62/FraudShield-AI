@@ -277,8 +277,8 @@ export default function ModelEvaluation() {
                     </td>
                     <td>{formatPercent(item.precision)}</td>
                     <td>{formatPercent(item.recall)}</td>
-                    <td>{formatPercent(item.f1)}</td>
-                    <td>{item.detected_fraud}</td>
+                    <td>{formatPercent(item.f1_score)}</td>
+                    <td>{item.true_fraud_detected}</td>
                     <td>{item.missed_fraud}</td>
                     <td>{item.false_alarms}</td>
                   </tr>
