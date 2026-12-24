@@ -18,13 +18,15 @@ data/raw/*
 # Generated models
 models/*.joblib
 models/*.pkl
+!models/fraud_detection_model.joblib
 
 # Generated reports
 reports/model/*.png
 reports/model/*.csv
 reports/model/*.json
+!reports/model/metrics.json
+!reports/model/threshold_comparison.csv
 reports/eda/*.png
-
 # Frontend dependencies and build output
 node_modules/
 frontend/node_modules/

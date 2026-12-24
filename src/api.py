@@ -36,18 +36,30 @@ app = FastAPI(
     ),
     version="1.0.0",
 )
-# Allow the React frontend to communicate with the FastAPI backend.
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
+# Configure allowed frontend origins for local and production environments.
+import os
+
+frontend_origins = os.getenv("FRONTEND_ORIGINS", "")
+
+allowed_origins = [
+    origin.strip()
+    for origin in frontend_origins.split(",")
+    if origin.strip()
+]
+
+if not allowed_origins:
+    allowed_origins = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
-    ],
+    ]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
-
 class PredictionRequest(BaseModel):
     transaction: dict[str, float] = Field(
         ...,
@@ -56,8 +68,6 @@ class PredictionRequest(BaseModel):
             "such as Time, V1-V28, and Amount."
         ),
     )
-
-
 @app.get("/")
 def home():
     return {
