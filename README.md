@@ -213,8 +213,8 @@ The engine does not assign invented meanings to the anonymized features `V1`–`
 ### 1️⃣ Clone the repository
 
 ```bash
-git clone <https://github.com/navkaur62/FraudShield-AI.git>
-cd FraudShieldAI
+git clone https://github.com/navkaur62/FraudShield-AI.git
+cd FraudShield-AI
 ```
 
 ### 2️⃣ Set up the backend
